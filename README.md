@@ -50,7 +50,12 @@ Daily strategies are tested on Yahoo data (2010 →); intraday strategies on Alp
 | `delay1m` | 2017-01 → 2022-12 | 2019-01 → 2022-12 | 5 bps | start delayed one month |
 | `holdout` | 2023-01 → today | 2023-01 → today | 10 bps | `--final` only, once per idea (the final exam) |
 
-Default pass bar (a spec may be stricter, never looser):
+Every idea declares a class before any code. **Class T** (trading rules) uses the default bar below. **Class A** (slow allocation / timing
+rules) has no trade-count gate and is judged on the equity curve — enough allocation changes, CAGR ≥ 3%, beats the same assets without the signal,
+beats SPY on return per unit of drawdown, survives 2× slippage and a delayed start, and isn't a one-year fluke (see `CLAUDE.md`, Protocol v2).
+Before a spec is accepted, `tools/signal_count.py` measures how often the signal fires, using prices only.
+
+Default pass bar for Class T (a spec may be stricter, never looser):
 
 | Check | Pass |
 |---|---|
@@ -237,6 +242,8 @@ templates/local_strategy.py  strategy template
 tools/local_engine.py        the backtester (fill rules documented at the top)
 tools/data.py                data download / update / list
 tools/analyze_trades.py      stats from trades CSVs
+tools/signal_count.py        frequency check: how often a rule changes state (prices only)
+tools/constant_mix.py        benchmark for allocation ideas: same assets without the signal
 tools/update_readme.py       refreshes the results table above
 ```
 

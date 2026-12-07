@@ -4,6 +4,7 @@ Market data for the lab: download ONCE, keep forever, update only when you ask (
 
   python tools/data.py get SPY QQQ IWM                 # daily bars from 2010 (Yahoo Finance, no key needed)
   python tools/data.py get SPY --timeframe 15Min       # intraday bars from 2016 (Alpaca, free key in .env)
+  python tools/data.py get AAPL MSFT --timeframe 5Min --end 2022-12-31   # stop at a date (keeps the 2023+ vault unread, saves disk)
   python tools/data.py update                          # add the newest bars to EVERY saved file
   python tools/data.py update SPY QQQ                  # ... or just these
   python tools/data.py list                            # what's saved, first/last date
@@ -33,6 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "lab" / "data"
 DAILY_START = "2010-01-01"
 INTRADAY_START = "2016-01-01"
+END_CAP = None          # set by --end YYYY-MM-DD: stop intraday downloads at the end of that day (keeps 2023+ out of the vault, saves disk)
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) backtest-lab/1.0", "Accept": "application/json"}
 
 
@@ -101,6 +103,8 @@ def alpaca_headers():
 
 def alpaca_bars(symbol, timeframe, start):
     end = (datetime.now(timezone.utc) - timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if END_CAP:
+        end = min(end, f"{END_CAP}T23:59:59Z")
     start_iso = start if "T" in start else f"{start}T00:00:00Z"
     rows, token, hdr = [], None, alpaca_headers()
     feed = "sip"
@@ -203,7 +207,9 @@ def saved():
 if __name__ == "__main__":
     a = sys.argv[1:]
     tf = a[a.index("--timeframe") + 1] if "--timeframe" in a else "1Day"
-    syms = [s for s in a[1:] if not s.startswith("--") and s != tf]
+    if "--end" in a:
+        END_CAP = a[a.index("--end") + 1]
+    syms = [s for s in a[1:] if not s.startswith("--") and s not in (tf, END_CAP)]
     if not a or a[0] in ("-h", "--help"):
         print(__doc__)
     elif a[0] == "get":

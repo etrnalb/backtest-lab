@@ -1,0 +1,4 @@
+# S&P 100 as of about January 2016, reconstructed from memory by the lab (NOT an official membership file - correct it if you have the real one).
+# Purpose: a universe chosen WITHOUT hindsight for 2016-2022 intraday tests. It includes names that were later acquired, delisted or renamed.
+# Symbols with no data at Alpaca are dropped by the downloader and listed in lab/universes/sp100_2016_missing.txt.
+AAPL ABBV ABT ACN AGN AIG ALL AMGN AMZN AXP BA BAC BIIB BK BLK BMY BRK.B C CAT CELG CL CMCSA COF COP COST CSCO CVS CVX DD DIS DOW DUK EMC EMR EXC F FB FDX FOXA GD GE GILD GM GOOG GOOGL GS HAL HD HON IBM INTC JNJ JPM KMI KO LLY LMT LOW MA MCD MDLZ MDT MET MMM MO MON MRK MS MSFT NEE NKE ORCL OXY PCLN PEP PFE PG PM PYPL QCOM RTN SBUX SLB SO SPG T TGT TWX TXN UNH UNP UPS USB UTX V VZ WBA WFC WMT XOM

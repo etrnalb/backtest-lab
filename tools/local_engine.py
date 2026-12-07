@@ -24,13 +24,25 @@ FILL RULES (written down so the reviewer can check them):
   - every fill pays slippage_bps against you, plus commission_per_share (Alpaca stocks: $0)
   - stop/limit orders stay open until filled or cancelled; orders sharing an `oco` id cancel each other
   - anything still open at the end is closed at the last price
+
+OPTIONAL MODELS (all OFF unless the strategy turns them on with a class attribute `engine = {...}`; old results are unchanged):
+  commission_per_share  per-share commission on every fill (e.g. 0.0035 = Interactive Brokers Pro Tiered); shows in the Fees column
+  max_leverage          gross exposure cap, e.g. 4.0: a fill that would take sum(|qty|*price) above max_leverage*equity is cut back
+                        to the size that fits (closing trades are never cut). stats.json gets LevTrimmed (number of fills cut)
+  maintenance_margin    e.g. 0.25: if equity < maintenance_margin*gross exposure the whole book is liquidated at that bar's close
+                        (a margin call). stats.json gets MarginCalls
+  margin_interest_annual  interest on a negative cash balance (borrowed money), charged per calendar day the book is held overnight
+  borrow_fee_annual     fee on the market value of short positions held overnight (day trades flat at the close pay nothing)
+  regular_hours_only    (intraday) keep only 9:30-16:00 ET bars (13:00 close on NYSE half days); extended-hours bars are dropped
+  lookback_days         with regular_hours_only: load only bars from this many calendar days before the test start (saves memory)
+  Financing (interest + borrow fees) is reported in stats.json and is NOT part of trades.csv, so profit factor excludes it.
 """
 import csv
 import importlib.util
 import json
 import sys
 from collections import namedtuple
-from datetime import datetime, date, time
+from datetime import datetime, date, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -45,19 +57,45 @@ DATA_LOADER = None          # tests can swap in a fake loader
 
 
 # ---------------- data ----------------
-def load_bars(symbol, timeframe):
+def early_close_days(year):
+    """NYSE half days (1:00 pm ET close): day after Thanksgiving, Jul 3 and Dec 24 when they fall Mon-Thu."""
+    out = set()
+    d = date(year, 11, 1)
+    first_thu = d.replace(day=1 + (3 - d.weekday()) % 7)
+    out.add(first_thu.replace(day=first_thu.day + 21 + 1))          # 4th Thursday + 1
+    for m, dd in ((7, 3), (12, 24)):
+        x = date(year, m, dd)
+        if x.weekday() <= 3:
+            out.add(x)
+    return out
+
+
+def load_bars(symbol, timeframe, start=None, end=None, regular_only=False):
     if DATA_LOADER:
         return DATA_LOADER(symbol, timeframe)
     import data
     path = data.download(symbol, timeframe)       # uses the saved file; downloads only the first time
-    bars = []
+    bars, halves = [], {}
+    lo, hi = (start.isoformat() if start else None), (end.isoformat() if end else None)
     with open(path) as f:
         for r in csv.DictReader(f):
+            if lo and r["t"][:10] < lo:               # cheap string compare: skip rows outside the window before parsing
+                continue
+            if hi and r["t"][:10] > hi:
+                break
             t = datetime.fromisoformat(r["t"].replace("Z", "+00:00"))
             if timeframe.endswith("Day"):
                 # daily bars are stamped midnight New York; label them with that day's 3:00 pm CT close
                 t = datetime.combine(t.astimezone(NY).date(), time(15, 0), CT)
             else:
+                if regular_only:
+                    ny = t.astimezone(NY)
+                    d = ny.date()
+                    if d.year not in halves:
+                        halves[d.year] = early_close_days(d.year)
+                    close = time(13, 0) if d in halves[d.year] else time(16, 0)
+                    if not (time(9, 30) <= ny.time() < close) or d.weekday() > 4:
+                        continue
                 t = t.astimezone(CT)
             bars.append(Bar(t, float(r["o"]), float(r["h"]), float(r["l"]), float(r["c"]), float(r["v"])))
     return bars
@@ -120,6 +158,11 @@ class Ctx:
     def portfolio_value(self):
         return self._e.equity()
 
+    @property
+    def gross_exposure(self):
+        """Sum of |qty| x last price over all open positions (what max_leverage limits)."""
+        return self._e.gross()
+
     def history(self, symbol, n):
         """Last n bars of symbol up to and including now (oldest first)."""
         i = self._e.cursor.get(symbol, -1)
@@ -146,7 +189,23 @@ class Engine:
         self.last_px, self.cursor, self.cur_bars = {}, {}, {}
         self.bars_total = self.bars_invested = 0
         self.now = None
-        self.data = {s: load_bars(s, self.timeframe) for s in self.symbols}
+        eo = params.get("engine", {})
+        self.max_lev = float(eo["max_leverage"]) if eo.get("max_leverage") else None
+        self.maint = float(eo["maintenance_margin"]) if eo.get("maintenance_margin") else None
+        self.int_rate = float(eo.get("margin_interest_annual", 0) or 0)
+        self.borrow_rate = float(eo.get("borrow_fee_annual", 0) or 0)
+        self.lev_trimmed = self.margin_calls = 0
+        self.financing = 0.0
+        self.last_date = None
+        if "commission_per_share" in eo:
+            self.comm = float(eo["commission_per_share"])
+        window = {}
+        if eo.get("regular_hours_only"):
+            window["regular_only"] = True
+        if eo.get("lookback_days") and params.get("load_start") and params.get("load_end"):
+            window["start"] = date.fromisoformat(params["load_start"]) - timedelta(days=int(eo["lookback_days"]))
+            window["end"] = date.fromisoformat(params["load_end"])
+        self.data = {s: load_bars(s, self.timeframe, **window) for s in self.symbols}
 
     # --- orders & fills ---
     def place(self, symbol, qty, kind, price, at, tag, oco):
@@ -162,9 +221,41 @@ class Engine:
             self.orders.append(o)
         return o
 
+    def gross(self, extra=None):
+        g = 0.0
+        for s, p in self.pos.items():
+            if p["qty"]:
+                g += abs(p["qty"]) * self.last_px.get(s, p["avg"])
+        return g
+
+    def cut_to_leverage(self, o, px):
+        """max_leverage: shrink an order that would push gross exposure above max_leverage x equity. Returns False if nothing fits."""
+        p = self.pos.get(o.symbol)
+        old = p["qty"] if p else 0
+        closing = min(abs(o.qty), abs(old)) if old and (old > 0) != (o.qty > 0) else 0
+        opening = abs(o.qty) - closing
+        if opening == 0:
+            return True
+        eq = self.equity()
+        gross_after_close = self.gross() - closing * px
+        room = self.max_lev * eq - gross_after_close
+        fit = int(max(0.0, room) // px) if px > 0 else 0
+        if fit >= opening:
+            return True
+        self.lev_trimmed += 1
+        new_abs = closing + fit
+        if new_abs == 0:
+            return False
+        o.qty = new_abs if o.qty > 0 else -new_abs
+        return True
+
     def fill(self, o, px, t):
         side = 1 if o.qty > 0 else -1
         px = px * (1 + side * self.slip)
+        if self.max_lev and not self.cut_to_leverage(o, px):
+            if o.oco:
+                self.orders = [x for x in self.orders if x.oco != o.oco]
+            return
         fee = abs(o.qty) * self.comm
         self.cash -= o.qty * px + fee
         p = self.pos.get(o.symbol)
@@ -226,6 +317,18 @@ class Engine:
                 self.orders.remove(o)
                 self.fill(o, px, bar.t)
 
+    def accrue(self, days):
+        """Interest on borrowed cash and fees on shorts, for `days` calendar days, from the state at the previous bar."""
+        cost = 0.0
+        if self.cash < 0 and self.int_rate:
+            cost += -self.cash * self.int_rate * days / 365
+        if self.borrow_rate:
+            short = sum(-p["qty"] * self.last_px.get(s, p["avg"]) for s, p in self.pos.items() if p["qty"] < 0)
+            cost += short * self.borrow_rate * days / 365
+        if cost:
+            self.cash -= cost
+            self.financing += cost
+
     def equity(self):
         return self.cash + sum(p["qty"] * self.last_px.get(s, p["avg"]) for s, p in self.pos.items() if p["qty"])
 
@@ -242,6 +345,9 @@ class Engine:
             if t.date() > end_d:
                 break
             self.now = t
+            if (self.int_rate or self.borrow_rate) and self.last_date is not None and t.date() != self.last_date:
+                self.accrue((t.date() - self.last_date).days)
+            self.last_date = t.date()
             self.cur_bars = {}
             for s in self.symbols:
                 i = idx[s].get(t)
@@ -259,6 +365,15 @@ class Engine:
                     p["hi"], p["lo"] = max(p["hi"], bar.h), min(p["lo"], bar.l)
             if not in_window:
                 continue
+            if self.maint:
+                g = self.gross()
+                if g and self.equity() < self.maint * g:
+                    self.margin_calls += 1
+                    self.orders = []
+                    for s, p in list(self.pos.items()):
+                        if p["qty"] and s in self.cur_bars:
+                            q = -p["qty"]
+                            self.fill(Order(s, q, "market", None, None, "margin call", None, t), self.last_px[s], t)
             if self.cursor.get(self.symbols[0], -1) >= warm:
                 self.S.on_bar(ctx, t, self.cur_bars)
             self.curve.append((t, self.equity(), self.last_px.get(self.bench)))
@@ -287,7 +402,15 @@ class Engine:
         b1 = self.curve[-1][2] if self.curve else None
         bench = (b1 / b0 - 1) if b0 and b1 else 0.0
         cagr = (max(self.cash, 1.0) / self.start_cash) ** (1 / yrs) - 1
+        extra = {}
+        if self.max_lev:
+            extra["LevTrimmed"] = str(self.lev_trimmed)
+        if self.maint:
+            extra["MarginCalls"] = str(self.margin_calls)
+        if self.int_rate or self.borrow_rate:
+            extra["Financing"] = f"{self.financing:.0f}"
         return {
+            **extra,
             "Params": params_text, "Trades": str(len(nets)), "NetPnL": f"{sum(nets):.0f}",
             "ProfitFactor": f"{(sum(wins) / loss) if loss > 0 else 99:.2f}",
             "WinRate": f"{len(wins) / len(nets):.3f}" if nets else "0",
@@ -319,7 +442,10 @@ def run_one(idea, test, out_dir=None):
         d = date.fromisoformat(start)
         m = d.month - 1 + int(test["start_delay_months"])
         start = date(d.year + m // 12, m % 12 + 1, 1).isoformat()
-    eng = Engine(load_strategy(idea), params)
+    strat = load_strategy(idea)
+    params["engine"] = dict(getattr(strat, "engine", {}) or {})
+    params["load_start"], params["load_end"] = start, test["end"]
+    eng = Engine(strat, params)
     eng.run(start, test["end"])
     syms = list(eng.S.symbols)
     ptxt = (f"{start}..{test['end']}|slip {params['slippage_bps']}bps|strict {params['strict_fills']}"

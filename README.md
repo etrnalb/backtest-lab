@@ -55,6 +55,10 @@ rules) has no trade-count gate and is judged on the equity curve — enough allo
 beats SPY on return per unit of drawdown, survives 2× slippage and a delayed start, and isn't a one-year fluke (see `CLAUDE.md`, Protocol v2).
 Before a spec is accepted, `tools/signal_count.py` measures how often the signal fires, using prices only.
 
+**Optional engine models** (off by default; a strategy turns them on with an `engine = {...}` class attribute, so old results never change):
+per-share commission, a gross-leverage cap (e.g. 4×), margin calls, interest on borrowed cash, a short-borrow fee, and a regular-hours-only
+filter for intraday bars. Financing costs are reported in `stats.json`, not in the trade list. Covered by `tools/test_engine_models.py`.
+
 Default pass bar for Class T (a spec may be stricter, never looser):
 
 | Check | Pass |
@@ -241,9 +245,11 @@ lab/known_bugs.md            checklist the reviewer enforces
 lab/ideas/<id>-<slug>/       spec.md, strategy.py, review.md, results/, analysis.md, skeptic.md, …
 lab/autopilot_report*.md     summaries of past autopilot runs
 lab/data/                    saved market data (not committed)
+lab/universes/               symbol lists (sp100.txt today's; sp100_2016.txt reconstructed 2016 list)
 templates/local_strategy.py  strategy template
 tools/local_engine.py        the backtester (fill rules documented at the top)
-tools/data.py                data download / update / list
+tools/data.py                data download / update / list (`--end DATE` keeps intraday downloads out of the 2023+ vault)
+tools/test_engine_models.py  checks for the optional engine models
 tools/analyze_trades.py      stats from trades CSVs
 tools/signal_count.py        frequency check: how often a rule changes state (prices only)
 tools/constant_mix.py        benchmark for allocation ideas: same assets without the signal

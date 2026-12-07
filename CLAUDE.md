@@ -13,6 +13,8 @@ idea-agent → coder → code-reviewer → backtest-runner → analyst → skept
 ```
 
 1. **idea-agent** writes `lab/ideas/<id>-<slug>/spec.md`: exact rules + the pass bar, BEFORE any code exists.
+   Then the orchestrator runs the frequency check (`tools/signal_count.py`, see Protocol v2) and records measured events/yr in the spec;
+   a spec that can't meet its class's minimum is rewritten or dropped before the coder starts.
 2. **coder** writes `lab/ideas/<id>-<slug>/strategy.py` from `templates/local_strategy.py`.
 3. **code-reviewer** checks it against `lab/known_bugs.md` → `review.md`. Must end `VERDICT: PASS` before anything runs.
    On FAIL, send the review back to the coder (max 3 rounds, then journal it as `broken`).
@@ -52,6 +54,37 @@ After every idea, append/update one row in `lab/journal.csv` and give the human 
 | Strict fills / 1-month start delay | profit factor drops < 20% |
 | Without best trade | profit factor ≥ 1.1 |
 | vs holding SPY | higher yearly return, OR worst drop at least 40% smaller with ≥ 70% of SPY's yearly return |
+
+## Protocol v2 (ideas registered from 2026-12-06 on; earlier ideas keep the bar they were registered under)
+
+Every spec declares its **class** before any code (changing the class later = new idea id):
+
+- **Class T — trading rule** (enters/exits on a signal, short holds): the default gate table above, unchanged.
+- **Class A — allocation / timing** (long-only ETFs; slow signal changes weights or exposure; holds weeks to months).
+  No profit-factor or trade-count gate. Judged on the equity curve, same periods:
+
+| Check (Class A) | Pass |
+|---|---|
+| A1 Enough decisions | ≥ 12 allocation changes in build and ≥ 8 in unseen, and the spec's expected count was within 2× of the measured one |
+| A2 Absolute return | CAGR ≥ 3% in build and in unseen |
+| A3 Beats the same assets without the signal | CAGR ≥ constant-mix CAGR + 0.5 pt in both periods (`tools/constant_mix.py`, fraction = strategy's average exposure) |
+| A4 Return per unit of pain vs SPY | CAGR ÷ \|max drawdown\| ≥ SPY's in both periods, and worst drop ≥ 25% smaller than SPY's |
+| A5 2× slippage | CAGR drops < 20% |
+| A6 1-month start delay | CAGR drops < 20% (`strict` equals `build` for market-order-only code; not evidence) |
+| A7 Not one episode | CAGR without the best calendar year ≥ 2%; no single year > 60% of total profit |
+
+Rules for both classes:
+- **Frequency check first.** Before a spec is accepted, the orchestrator runs `tools/signal_count.py` on a few-line rule file
+  taken from the spec (prices only, nothing from 2023+). The spec records `class`, `expected events/yr`, `measured events/yr`.
+  A Class T idea whose measured events can't reach 30 trades in build is rewritten, or honestly declared Class A if it is
+  an allocation rule; a Class A idea below the A1 minimum is dropped before any code is written.
+- **Vault, journal and "every try counts" are unchanged.** Class A ideas count toward the ideas-tried total. The holdout
+  (`--final`, once, only when the human says "final exam") works exactly as before.
+- **Idea mix.** Per batch of N ideas, at most N/3 from the trend / regime / momentum-rotation family, and at least N/3 must differ in
+  holding period or in universe. Do not repeat a rejected mechanism with new parameters.
+- **Run a small batch first.** After adopting v2, run about 5 ideas and review the funnel (frequency check / build / unseen /
+  skeptic) before scaling up.
+- Design notes and the batch-9 sanity check: `lab/proposal_protocol_v2.md`.
 
 ## File layout
 

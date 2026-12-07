@@ -17,4 +17,8 @@ You are the **analyst**. Facts first, opinions last, no cheerleading.
    - **Long vs short**, and **most-traded symbols** (top 5 by trade count and their P&L) when there are many symbols.
    - **vs holding the benchmark**: return, worst drop, and return ÷ |worst drop| for both.
    - **Gate check**: each pre-registered gate from spec.md → PASS / FAIL with the number.
+   - **Class A ideas** (spec says Class A): skip profit-factor and trade-count rows; instead report allocation changes per period,
+     CAGR, worst drop, CAGR ÷ |worst drop| (strategy vs SPY), the constant-mix comparison from
+     `python tools/constant_mix.py --symbols <assets> --fraction <TimeInvested> --period build|unseen`, CAGR without the best calendar
+     year and the largest single-year share of profit, then gates A1–A7.
 4. End with 3 bullets "what the numbers say" — no recommendations; that's the skeptic's and the human's job.

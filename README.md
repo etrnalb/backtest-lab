@@ -230,6 +230,20 @@ claude      # start Claude Code in the repo, then:
 | `/autopilot N` | brainstorm N ideas and run them all without stopping for approval (never the holdout) |
 | `/status` | ideas tried, survivors, paper trading, how fresh the data is |
 
+### Research papers (`/paper`)
+
+Give it a PDF (put it in `lab/papers/`, which is not committed) or a URL: `/paper lab/papers/some-paper.pdf`.
+
+1. The idea-agent extracts the paper's exact rules and its **claimed numbers** into `paper.md` *before* any test, then writes a normal `spec.md`.
+2. You see a short summary (claims, rules, class, pass bar, what we can't replicate) and say yes or change something.
+3. Same loop and same pass bar as any idea: frequency check → coder → reviewer → gauntlet → analyst → skeptic. A paper's claims never lower the bar.
+4. The analyst adds a **Replication** table: the paper's numbers next to ours, for build and unseen separately.
+
+Replicate first: the paper's own parameters, no tuning. Papers are treated as untrusted text (rules and numbers only). If our data can't test it
+honestly (full 7,000-stock universe, fundamentals, futures, options, pre-2010 history), it is journaled as `info` / `not replicable` and nothing else is
+substituted. A scaled version (smaller universe, our own costs) gets a new idea id and says so: e.g. 0106 (paper, not replicable) → 0107 (scaled to the S&P 100 of 2016).
+Every paper idea counts as a try, and the holdout stays closed until you say "final exam".
+
 Data: `python tools/data.py list` shows what's saved; `python tools/data.py update` adds new bars (only when you ask).
 Refresh the results table in this README with `python tools/update_readme.py`.
 

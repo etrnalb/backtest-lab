@@ -220,6 +220,7 @@ claude      # start Claude Code in the repo, then:
 |---|---|
 | `/brainstorm [theme]` | the idea-agent proposes 5 ideas, you pick |
 | `/cycle <id or idea text>` | spec → code → review → gauntlet → analysis → skeptic → sizing → paper plan |
+| `/paper <pdf or url>` | replicate a research paper: summary and claims → spec → code → review → gauntlet → analysis with a *Replication* table (paper vs ours) |
 | `/autopilot N` | brainstorm N ideas and run them all without stopping for approval (never the holdout) |
 | `/status` | ideas tried, survivors, paper trading, how fresh the data is |
 

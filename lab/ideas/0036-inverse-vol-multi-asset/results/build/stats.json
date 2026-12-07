@@ -1,0 +1,25 @@
+{
+ "test": {
+  "name": "build",
+  "start": "2017-01-01",
+  "end": "2022-12-31",
+  "slippage_bps": 5,
+  "strict_fills": false,
+  "start_delay_months": 0
+ },
+ "runtime": {
+  "Params": "2017-01-01..2022-12-31|slip 5bps|strict False|1Day|SPY,TLT,GLD,DBC",
+  "Trades": "288",
+  "NetPnL": "37727",
+  "ProfitFactor": "1.28",
+  "WinRate": "0.576",
+  "MaxDD": "-32923",
+  "MaxDDPct": "-0.202",
+  "WorstTrade": "-6111",
+  "CAGR": "0.0549",
+  "BenchReturn": "0.885",
+  "BenchCAGR": "0.1117",
+  "BenchMaxDD": "-0.337",
+  "TimeInvested": "1.00"
+ }
+}

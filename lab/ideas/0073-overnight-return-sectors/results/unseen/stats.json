@@ -1,0 +1,25 @@
+{
+ "test": {
+  "name": "unseen",
+  "start": "2010-11-01",
+  "end": "2016-12-31",
+  "slippage_bps": 5,
+  "strict_fills": false,
+  "start_delay_months": 0
+ },
+ "runtime": {
+  "Params": "2010-11-01..2016-12-31|slip 5bps|strict False|1Day|SPY,XLK,XLF,XLE,XLV...",
+  "Trades": "53",
+  "NetPnL": "130221",
+  "ProfitFactor": "4.35",
+  "WinRate": "0.679",
+  "MaxDD": "-70087",
+  "MaxDDPct": "-0.294",
+  "WorstTrade": "-6458",
+  "CAGR": "0.1449",
+  "BenchReturn": "1.145",
+  "BenchCAGR": "0.1319",
+  "BenchMaxDD": "-0.186",
+  "TimeInvested": "1.00"
+ }
+}

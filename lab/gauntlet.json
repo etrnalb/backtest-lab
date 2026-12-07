@@ -1,0 +1,19 @@
+{
+  "_comment": "Standard tests. Daily strategies use Yahoo data from 2010 (first ~200 trading days are indicator warm-up); intraday strategies use Alpaca data from 2016. slippage_bps: 5 = 0.05% per fill. 'final_only' tests run only with --final.",
+  "daily": [
+    {"name": "build",   "start": "2017-01-01", "end": "2022-12-31", "slippage_bps": 5,  "strict_fills": false, "start_delay_months": 0},
+    {"name": "unseen",  "start": "2010-11-01", "end": "2016-12-31", "slippage_bps": 5,  "strict_fills": false, "start_delay_months": 0},
+    {"name": "slip2",   "start": "2017-01-01", "end": "2022-12-31", "slippage_bps": 10, "strict_fills": false, "start_delay_months": 0},
+    {"name": "strict",  "start": "2017-01-01", "end": "2022-12-31", "slippage_bps": 5,  "strict_fills": true,  "start_delay_months": 0},
+    {"name": "delay1m", "start": "2017-01-01", "end": "2022-12-31", "slippage_bps": 5,  "strict_fills": false, "start_delay_months": 1},
+    {"name": "holdout", "start": "2023-01-01", "end": "2026-12-31", "slippage_bps": 10, "strict_fills": false, "start_delay_months": 0, "final_only": true}
+  ],
+  "intraday": [
+    {"name": "build",   "start": "2019-01-01", "end": "2022-12-31", "slippage_bps": 5,  "strict_fills": false, "start_delay_months": 0},
+    {"name": "unseen",  "start": "2016-03-01", "end": "2018-12-31", "slippage_bps": 5,  "strict_fills": false, "start_delay_months": 0},
+    {"name": "slip2",   "start": "2019-01-01", "end": "2022-12-31", "slippage_bps": 10, "strict_fills": false, "start_delay_months": 0},
+    {"name": "strict",  "start": "2019-01-01", "end": "2022-12-31", "slippage_bps": 5,  "strict_fills": true,  "start_delay_months": 0},
+    {"name": "delay1m", "start": "2019-01-01", "end": "2022-12-31", "slippage_bps": 5,  "strict_fills": false, "start_delay_months": 1},
+    {"name": "holdout", "start": "2023-01-01", "end": "2026-12-31", "slippage_bps": 10, "strict_fills": false, "start_delay_months": 0, "final_only": true}
+  ]
+}

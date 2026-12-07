@@ -1,0 +1,173 @@
+{
+ "build": {
+  "trades": 77,
+  "trades_per_year": 18.6,
+  "net": 22013.0,
+  "win_rate": 0.545,
+  "profit_factor": 1.77,
+  "pf_without_best": 1.55,
+  "pf_without_best3": 1.32,
+  "top3_share_of_profit": 0.58,
+  "avg_win": 1206.0,
+  "avg_loss": -819.0,
+  "max_drawdown": -8764.0,
+  "worst_trade": -2087.0,
+  "avg_hold_days": 7.0,
+  "per_micro_per_year": 5311.0,
+  "per_micro_worst_trade": -2087.0,
+  "per_micro_max_drawdown": -8764.0,
+  "by_year": {
+   "2018": 619.0,
+   "2019": -3287.0,
+   "2020": 1296.0,
+   "2022": 23386.0
+  },
+  "by_side": {
+   "short": {
+    "trades": 77,
+    "net": 22013.0,
+    "pf": 1.77
+   }
+  },
+  "cagr": "0.0338",
+  "bench_return": "0.1117",
+  "bench_max_dd": "-0.337"
+ },
+ "unseen": {
+  "trades": 39,
+  "trades_per_year": 8.4,
+  "net": 8820.0,
+  "win_rate": 0.513,
+  "profit_factor": 1.59,
+  "pf_without_best": 1.4,
+  "pf_without_best3": 1.07,
+  "top3_share_of_profit": 0.88,
+  "avg_win": 1190.0,
+  "avg_loss": -788.0,
+  "max_drawdown": -7118.0,
+  "worst_trade": -2151.0,
+  "avg_hold_days": 7.1,
+  "per_micro_per_year": 1896.0,
+  "per_micro_worst_trade": -2151.0,
+  "per_micro_max_drawdown": -7118.0,
+  "by_year": {
+   "2011": 6801.0,
+   "2012": -1057.0,
+   "2014": -550.0,
+   "2015": 178.0,
+   "2016": 3447.0
+  },
+  "by_side": {
+   "short": {
+    "trades": 39,
+    "net": 8820.0,
+    "pf": 1.59
+   }
+  },
+  "cagr": "0.0138",
+  "bench_return": "0.1319",
+  "bench_max_dd": "-0.186"
+ },
+ "slip2": {
+  "trades": 77,
+  "trades_per_year": 18.6,
+  "net": 19292.0,
+  "win_rate": 0.545,
+  "profit_factor": 1.65,
+  "pf_without_best": 1.45,
+  "pf_without_best3": 1.23,
+  "top3_share_of_profit": 0.65,
+  "avg_win": 1162.0,
+  "avg_loss": -843.0,
+  "max_drawdown": -9129.0,
+  "worst_trade": -2100.0,
+  "avg_hold_days": 7.0,
+  "per_micro_per_year": 4654.0,
+  "per_micro_worst_trade": -2100.0,
+  "per_micro_max_drawdown": -9129.0,
+  "by_year": {
+   "2018": 499.0,
+   "2019": -3495.0,
+   "2020": 739.0,
+   "2022": 21550.0
+  },
+  "by_side": {
+   "short": {
+    "trades": 77,
+    "net": 19292.0,
+    "pf": 1.65
+   }
+  },
+  "cagr": "0.0299",
+  "bench_return": "0.1117",
+  "bench_max_dd": "-0.337"
+ },
+ "strict": {
+  "trades": 77,
+  "trades_per_year": 18.6,
+  "net": 22013.0,
+  "win_rate": 0.545,
+  "profit_factor": 1.77,
+  "pf_without_best": 1.55,
+  "pf_without_best3": 1.32,
+  "top3_share_of_profit": 0.58,
+  "avg_win": 1206.0,
+  "avg_loss": -819.0,
+  "max_drawdown": -8764.0,
+  "worst_trade": -2087.0,
+  "avg_hold_days": 7.0,
+  "per_micro_per_year": 5311.0,
+  "per_micro_worst_trade": -2087.0,
+  "per_micro_max_drawdown": -8764.0,
+  "by_year": {
+   "2018": 619.0,
+   "2019": -3287.0,
+   "2020": 1296.0,
+   "2022": 23386.0
+  },
+  "by_side": {
+   "short": {
+    "trades": 77,
+    "net": 22013.0,
+    "pf": 1.77
+   }
+  },
+  "cagr": "0.0338",
+  "bench_return": "0.1117",
+  "bench_max_dd": "-0.337"
+ },
+ "delay1m": {
+  "trades": 77,
+  "trades_per_year": 18.6,
+  "net": 22013.0,
+  "win_rate": 0.545,
+  "profit_factor": 1.77,
+  "pf_without_best": 1.55,
+  "pf_without_best3": 1.32,
+  "top3_share_of_profit": 0.58,
+  "avg_win": 1206.0,
+  "avg_loss": -819.0,
+  "max_drawdown": -8764.0,
+  "worst_trade": -2087.0,
+  "avg_hold_days": 7.0,
+  "per_micro_per_year": 5311.0,
+  "per_micro_worst_trade": -2087.0,
+  "per_micro_max_drawdown": -8764.0,
+  "by_year": {
+   "2018": 619.0,
+   "2019": -3287.0,
+   "2020": 1296.0,
+   "2022": 23386.0
+  },
+  "by_side": {
+   "short": {
+    "trades": 77,
+    "net": 22013.0,
+    "pf": 1.77
+   }
+  },
+  "cagr": "0.0342",
+  "bench_return": "0.1113",
+  "bench_max_dd": "-0.337"
+ }
+}

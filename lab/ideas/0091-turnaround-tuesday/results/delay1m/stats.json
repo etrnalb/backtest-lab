@@ -1,0 +1,25 @@
+{
+ "test": {
+  "name": "delay1m",
+  "start": "2017-01-01",
+  "end": "2022-12-31",
+  "slippage_bps": 5,
+  "strict_fills": false,
+  "start_delay_months": 1
+ },
+ "runtime": {
+  "Params": "2017-02-01..2022-12-31|slip 5bps|strict False|1Day|SPY,QQQ,IWM,DIA",
+  "Trades": "200",
+  "NetPnL": "26813",
+  "ProfitFactor": "2.01",
+  "WinRate": "0.565",
+  "MaxDD": "-3859",
+  "MaxDDPct": "-0.032",
+  "WorstTrade": "-1180",
+  "CAGR": "0.0410",
+  "BenchReturn": "0.866",
+  "BenchCAGR": "0.1113",
+  "BenchMaxDD": "-0.337",
+  "TimeInvested": "0.05"
+ }
+}

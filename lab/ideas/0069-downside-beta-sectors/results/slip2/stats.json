@@ -1,0 +1,25 @@
+{
+ "test": {
+  "name": "slip2",
+  "start": "2017-01-01",
+  "end": "2022-12-31",
+  "slippage_bps": 10,
+  "strict_fills": false,
+  "start_delay_months": 0
+ },
+ "runtime": {
+  "Params": "2017-01-01..2022-12-31|slip 10bps|strict False|1Day|SPY,XLK,XLF,XLE,XLV...",
+  "Trades": "96",
+  "NetPnL": "103185",
+  "ProfitFactor": "1.81",
+  "WinRate": "0.625",
+  "MaxDD": "-58147",
+  "MaxDDPct": "-0.395",
+  "WorstTrade": "-19090",
+  "CAGR": "0.1257",
+  "BenchReturn": "0.885",
+  "BenchCAGR": "0.1117",
+  "BenchMaxDD": "-0.337",
+  "TimeInvested": "1.00"
+ }
+}

@@ -81,11 +81,12 @@ Default pass bar for Class T (a spec may be stricter, never looser):
 ## Results
 
 <!-- RESULTS:START -->
-**108 ideas tried · 2 survivors · 101 rejected · 1 broken · updated 2026-12-06**
+**109 ideas tried · 2 survivors · 102 rejected · 2 broken · updated 2026-12-07**
 
 | # | Idea | Market | Result | Reached | Key numbers |
 |---|---|---|---|---|---|
-| 0107 | ORB on Stocks in Play, scaled to S&P-100-2016 universe (SSRN 4729284; 5-min opening range… | Stocks | ⚪ spec | spec written (pending approval) | Not run |
+| 0107b | ORB on Stocks in Play, scaled (S&P-100-2016), corrected sizing: per-position 0.8x equity… | Stocks | 🔴 rejected | build period | Build PF 0.75 (gate 1.3), 4,092 trades, win rate 17.9%, -51.8%/yr, worst drop -94.8% (SPY +13.5%/yr, -35.1%); every year lost money (2019 -42k, 2020 -23k, 2021… |
+| 0107 | ORB on Stocks in Play, scaled to S&P-100-2016 universe (SSRN 4729284; 5-min opening range… | Stocks | ⚫ broken | code review FAIL (spec defect) | Not run (gauntlet never started). Smoke test Jan-2019 + reviewer 2017-H1 trace showed the pre-registered sizing is degenerate |
 | 0106 | ORB on Stocks in Play (Zarattini/Barbon/Aziz, SSRN 4729284; 5-min opening range, top 20 b… | Stocks | ℹ️ info | not replicable | Not run; paper claims Sharpe 2.81, >1,600% net vs 198% S&P 500, 2016-2023 |
 | 0105 | Bear-market rally fade (short SPY/QQQ/IWM 5 bars after +3% 3-day bounce below 200d mean;… | ETFs | 🔴 rejected | skeptic (passed all spec gates) | Build PF 1.77 (77 tr) 3.4%/yr DD -10.7%; unseen PF 1.59 (39 tr) 1.4%/yr DD -9.8%; slip2 1.65; delay1m 1.77; 6S mean short +0.93%/+0.78%, excess +1.19%/+1.56%;… |
 | 0104 | Bond-volatility deleveraging gate (SPY/QQQ/IWM to cash while TLT 21d vol >= 1.5x 252d med… | ETFs | 🔴 rejected | build period | Build PF 3.02 but only 12 rows / 4 packages (needs 30); 7.5%/yr vs SPY 11.2%; DD -28.5% vs -33.7%; top-3 trades 93% of profit; no-best-3 PF 1.15 |

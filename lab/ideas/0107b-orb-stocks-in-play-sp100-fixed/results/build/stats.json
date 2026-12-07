@@ -1,0 +1,32 @@
+{
+ "test": {
+  "name": "build",
+  "start": "2019-01-01",
+  "end": "2022-12-31",
+  "slippage_bps": 5,
+  "strict_fills": false,
+  "start_delay_months": 0
+ },
+ "runtime": {
+  "IncompleteDays": "966",
+  "SkippedNoOpenBar": "7024",
+  "ClearsAfterGap": "0",
+  "HeldNoBarBars": "8",
+  "HaltCarryExits": "0",
+  "LevTrimmed": "60",
+  "Financing": "0",
+  "Params": "2019-01-01..2022-12-31|slip 5bps|strict False|5Min|AAPL,ABBV,ABT,ACN,AGN...",
+  "Trades": "4092",
+  "NetPnL": "-94567",
+  "ProfitFactor": "0.75",
+  "WinRate": "0.179",
+  "MaxDD": "-94767",
+  "MaxDDPct": "-0.948",
+  "WorstTrade": "-4597",
+  "CAGR": "-0.5179",
+  "BenchReturn": "0.660",
+  "BenchCAGR": "0.1353",
+  "BenchMaxDD": "-0.351",
+  "TimeInvested": "0.59"
+ }
+}

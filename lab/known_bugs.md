@@ -244,3 +244,42 @@ Several of these have already produced wrong results in this lab once.
     bound on every restore, 0 cash-capped, closest case 184 vs 140 shares. It is still reachable once sleeves drift (mock case:
     98.8% of cash committed by 2 restores; a 2% gap makes cash negative). Reviewer: check the spec's sizing formula as well as the
     code, and ask for a spec erratum (`0.97 × cash − P`) before any test runs.
+42. **Absolute price/ATR thresholds on Alpaca intraday bars also see FUTURE splits.** `data.py` downloads 5Min bars with
+    `adjustment=all` at download time (2026), so every split up to then rescales 2016-2022 prices: AAPL 4:1 (2020), AMZN and
+    GOOG/GOOGL 20:1 (2022), WMT 3:1 (**2024**), T (WBD spin-off 2022). A rule like "ATR14 > $0.50" or "price > $5" then
+    silently drops names that a trader at the time would have kept. This is worse than the dividend drift in #14, and it leaks post-2022 information into the
+    2016-2022 universe. Reviewer: for any absolute threshold on intraday data, count the excluded symbol-days per symbol and year, and
+    require raw prices (or split-factor un-adjustment) or a relative threshold. *(Found in 0107: 10% of symbol-days excluded by
+    ATR > $0.50, e.g. WMT 213/213 and AAPL 174/213 days in 2016.)*
+43. **A strategy leverage cap equal to 1 / maintenance_margin means a margin call at the first adverse close.** With the engine's
+    `maintenance_margin` m and gross/equity L at the fill, a margin call fires after an adverse move of
+    x > (1/L - m)/(1 - m) for a long and x > (1/L - m)/(1 + m) for a short (m = 0.25: (4/L - 1)/3 and (4/L - 1)/5). At L = 4 that is 0%, and after slippage and commission even a close AT
+    the trigger triggers it. The margin call, not the strategy's stop, becomes the exit, and it also cancels every pending order (E1 in
+    0107 review). Reviewer: whenever `maintenance_margin` is on, compute the adverse-move tolerance at the strategy's real
+    leverage, and count exits by tag (margin call / stop / close) in a short instrumented run. *(Found in 0107: 68 margin calls
+    in 125 sessions; 72 of 127 exits were margin calls.)*
+44. **Ticker reuse across a data gap carries another company's history into rolling statistics.** Alpaca files can contain two
+    companies under one ticker with a gap between them: DOW = Dow Chemical to 2017-08-31, then Dow Inc. from 2019-04-02; MON =
+    Monsanto to 2018-06-06, then a SPAC from 2021-03-16 (-92%). A rolling "previous N sessions" deque spans the gap, so ATR, average
+    volume and the RV baseline mix the two companies (DOW passed every 0107 filter on 15 days from 2019-04-03 with an RV measured
+    against Dow Chemical's volume). Reviewer: scan each symbol for session gaps > 5 trading days through 2022 and require a history
+    reset on a gap. *(Found in 0107; complements #32.)*
+45. **Data holes that look like halts, and circuit-breaker days, hit many symbols at once.** Alpaca 5Min files have gaps that
+    cover a whole block of symbols on the same day, often an alphabetical block:
+    - 2021-10-25: about 55 S&P 100 names (AIG ... XOM) have ONLY the 09:30 ET bar.
+    - 2022-01-26: SLB ... XOM lack 15:00-16:00 ET, although the stocks traded.
+    - The market-wide Level-1 halts of 2020-03-09/12/16/18 remove 2-4 bars from EVERY stock. On 03-16, 16 names have no
+      09:30 ET bar at all.
+
+    Effects:
+    - A "complete sessions only" rule silently drops the most volatile days from ATR, volume and RV baselines.
+    - A "held symbol must have a bar" guard either crashes or, if relaxed, turns a data hole into an overnight carry.
+
+    Reviewer: for intraday specs, scan the build and unseen periods for days where many symbols miss bars. Report them to the
+    analyst/skeptic, and check that the strategy's halt handling is spec'd (not improvised). *(Found in 0107b round 2.)*
+46. **An end-of-bar "cancel pending orders" sweep can cancel an exit placed earlier in the same on_bar.** Exemption sets that
+    are cleared when the exit is placed (e.g. `halt_marks.discard(s)` right after `ctx.close(s)`, then `cancel` for symbols
+    not in `halt_marks`) remove the exit they were meant to protect. The position is left with no stop and no exit (#6).
+    Reviewer: for every order placed on the last bar of a session, trace it through the day-end cancel loop. Keep exemptions until
+    the position is flat. Test this with a synthetic "first bar back is the last bar" case. *(Found in 0107b round 2: a halt-carry
+    exit was cancelled and the run hit a KeyError the next morning.)*

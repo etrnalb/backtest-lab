@@ -77,6 +77,31 @@ class Models(unittest.TestCase):
         self.assertEqual(len(e.trades), 1)
         self.assertFalse(e.pos["XYZ"]["qty"])
 
+    def test_margin_call_cancels_all_pending(self):
+        class Two(Fake):
+            def on_bar(self, ctx, t, bars):
+                if self.i == 0:
+                    ctx.buy("XYZ", 4000)
+                    ctx.stop("XYZ", -4000, 10.0, "far stop")       # resting order that must disappear with the margin call
+                self.i += 1
+        le.Order._ids = 0
+        le.DATA_LOADER = lambda s, tf: daily([100, 100, 100, 80, 80, 80])
+        eng = le.Engine(lambda: Two(), {"slippage_bps": 0, "benchmark": "XYZ", "cash": 100_000,
+                                         "engine": {"max_leverage": 4.0, "maintenance_margin": 0.25}})
+        eng.run("2020-01-01", "2020-12-31")
+        self.assertEqual(eng.margin_calls, 1)
+        self.assertEqual(eng.orders, [])
+
+    def test_report_hook_lands_in_stats(self):
+        class Rep(Fake):
+            def report(self):
+                return {"SkippedDays": 3}
+        le.Order._ids = 0
+        le.DATA_LOADER = lambda s, tf: daily([100] * 5)
+        eng = le.Engine(lambda: Rep(), {"slippage_bps": 0, "benchmark": "XYZ", "cash": 100_000, "engine": {}})
+        eng.run("2020-01-01", "2020-12-31")
+        self.assertEqual(eng.stats("")["SkippedDays"], "3")
+
     def test_no_margin_call_when_safe(self):
         e = run({0: [("buy", 2000)]}, [100, 100, 95, 95, 95], {"max_leverage": 4.0, "maintenance_margin": 0.25})
         self.assertEqual(e.margin_calls, 0)

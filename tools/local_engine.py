@@ -30,11 +30,12 @@ OPTIONAL MODELS (all OFF unless the strategy turns them on with a class attribut
   max_leverage          gross exposure cap, e.g. 4.0: a fill that would take sum(|qty|*price) above max_leverage*equity is cut back
                         to the size that fits (closing trades are never cut). stats.json gets LevTrimmed (number of fills cut)
   maintenance_margin    e.g. 0.25: if equity < maintenance_margin*gross exposure the whole book is liquidated at that bar's close
-                        (a margin call). stats.json gets MarginCalls
+                        (a margin call); ALL pending orders of every symbol are cancelled. stats.json gets MarginCalls
   margin_interest_annual  interest on a negative cash balance (borrowed money), charged per calendar day the book is held overnight
   borrow_fee_annual     fee on the market value of short positions held overnight (day trades flat at the close pay nothing)
   regular_hours_only    (intraday) keep only 9:30-16:00 ET bars (13:00 close on NYSE half days); extended-hours bars are dropped
   lookback_days         with regular_hours_only: load only bars from this many calendar days before the test start (saves memory)
+  report()              optional strategy method returning a dict (e.g. counters of skipped days); copied into stats.json
   Financing (interest + borrow fees) is reported in stats.json and is NOT part of trades.csv, so profit factor excludes it.
 """
 import csv
@@ -369,9 +370,9 @@ class Engine:
                 g = self.gross()
                 if g and self.equity() < self.maint * g:
                     self.margin_calls += 1
-                    self.orders = []
+                    self.orders = []                      # a margin call also cancels EVERY pending order (entries and stops of all symbols)
                     for s, p in list(self.pos.items()):
-                        if p["qty"] and s in self.cur_bars:
+                        if p["qty"]:                          # symbols with no bar right now are sold at their last price
                             q = -p["qty"]
                             self.fill(Order(s, q, "market", None, None, "margin call", None, t), self.last_px[s], t)
             if self.cursor.get(self.symbols[0], -1) >= warm:
@@ -403,6 +404,9 @@ class Engine:
         bench = (b1 / b0 - 1) if b0 and b1 else 0.0
         cagr = (max(self.cash, 1.0) / self.start_cash) ** (1 / yrs) - 1
         extra = {}
+        rep = getattr(self.S, "report", None)
+        if callable(rep):                                    # optional hook: strategy.report() -> {name: value} copied into stats.json
+            extra.update({str(k): str(v) for k, v in rep().items()})
         if self.max_lev:
             extra["LevTrimmed"] = str(self.lev_trimmed)
         if self.maint:
@@ -481,7 +485,8 @@ def main():
         print(show("run", run_one(idea, t), t.get("benchmark", "SPY")))
         return
     review = idea / "review.md"
-    if not review.exists() or "VERDICT: PASS" not in review.read_text():
+    lines = [l.strip(" *`#") for l in review.read_text().splitlines() if l.strip()] if review.exists() else []
+    if not lines or lines[-1] != "VERDICT: PASS":      # the LAST non-empty line decides; an archived older PASS must not count
         sys.exit("review.md does not end in 'VERDICT: PASS' - the code reviewer must approve first.")
     tf = getattr(load_strategy(idea), "timeframe", "1Day")
     tests = json.loads((ROOT / "lab" / "gauntlet.json").read_text())["daily" if tf == "1Day" else "intraday"]

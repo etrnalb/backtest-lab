@@ -22,7 +22,7 @@ day). 0106 could not be tested at that size, so this idea keeps the rule and shr
 - Benchmark: SPY (daily or 5-min, buy and hold over the same period).
 - Class: T (trading rule).
 - Expected events/yr: about 5 candidates x ~60% that trigger x ~250 days = ~700 trades/yr (an expectation only).
-- measured events/yr: pending
+- measured events/yr: ~1,000 entries/yr (picks 4.5-4.9 per session; trigger touched 949-1,042 per year, 2016-2022; script: scratchpad freq_0107.py, prices and volumes only, nothing after 2022-12-31). Above the 700 expected and far above the 30-trade minimum.
 
 ## 3. Exact rules
 Daily statistics (prior sessions only; each session built from regular-session 5-min bars: open = first bar's open, high/low =

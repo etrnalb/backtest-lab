@@ -81,7 +81,7 @@ Default pass bar for Class T (a spec may be stricter, never looser):
 ## Results
 
 <!-- RESULTS:START -->
-**109 ideas tried · 2 survivors · 102 rejected · 2 broken · updated 2026-12-07**
+**109 ideas tried · 2 survivors · 102 rejected · 2 broken · updated 2026-12-08**
 
 | # | Idea | Market | Result | Reached | Key numbers |
 |---|---|---|---|---|---|

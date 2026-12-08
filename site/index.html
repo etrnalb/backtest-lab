@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Results of testing trading ideas with a team of AI agents, failures included.">
+<title>Backtest Lab: testing trading ideas until they break</title>
+<style>
+:root{--bg:#09090b;--card:#121215;--ink:#fafafa;--muted:#a1a1aa;--line:#26262c;--soft:#121215;--accent:#a3e635;--s1:#3987e5;--s2:#d95926}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(60rem 30rem at 50% -8rem,#a3e63518,transparent 70%) no-repeat,var(--bg);color:var(--ink);font:1rem/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);font-weight:600;text-decoration:none}
+.top{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem;margin-bottom:40px}
+main{max-width:880px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;letter-spacing:-.04em;margin:0 0 16px;text-wrap:balance}
+h2{font-size:1.5rem;letter-spacing:-.025em;margin:48px 0 8px}
+h3{font-size:1rem;margin:0 0 4px}
+p{margin:0 0 12px}
+.muted{color:var(--muted);font-size:.9rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}
+.tile,.case{background:linear-gradient(#ffffff08,transparent),var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 22px}
+.tile b{display:block;font-size:1.9rem}
+.case{margin-bottom:12px}
+.bar{display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:center;margin:6px 0;font-size:.9rem}
+.bar span.track{display:flex;align-items:center;gap:8px}
+.bar i{display:block;height:18px;background:var(--accent);border-radius:0 4px 4px 0}
+@media (max-width:560px){.bar{grid-template-columns:1fr;gap:2px}}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--muted);font-size:12px}
+#scatter{overflow-x:auto}
+#scatter svg{min-width:560px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:.9rem;margin:8px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#tip{position:fixed;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:.85rem;max-width:280px;display:none;box-shadow:0 4px 14px #0003}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+input{flex:1;min-width:200px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th button{all:unset;cursor:pointer;font-weight:600}
+th button:focus-visible,td button:focus-visible{outline:2px solid var(--s1)}
+td button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.detail td{background:var(--soft)}
+pre{white-space:pre-wrap;font:inherit;margin:4px 0 12px}
+</style>
+</head>
+<body>
+<main>
+<p class="top"><a href="../">← Brandon Guevara Mayorga</a><a href="https://github.com/etrnalb/backtest-lab">View code ↗</a></p>
+<h1>I tested <span id="n"></span> trading ideas. Almost none held up.</h1>
+<p>Backtests are easy to make look good. This lab was built to catch the ways they mislead. A team of AI agents (Claude Code) proposes each idea, writes the code, runs the tests and argues against the result. In the current process, the pass rules are written down before any code exists.</p>
+<div class="tiles" id="tiles"></div>
+
+<h2>The tests an idea has to pass</h2>
+<p>Each idea is first tested on a recent period (the build period). It then has to hold on an earlier period, with doubled trading costs and a delayed start. It also has to compare well with simply holding SPY, an S&amp;P 500 fund. Ideas that pass go to a "skeptic" review that looks for luck and bias. The exact bar varies a little between ideas.</p>
+
+<h2>Where ideas stopped</h2>
+<p class="muted" id="funnelNote"></p>
+<div id="funnel"></div>
+
+<h2>Return against worst drop</h2>
+<p>Each dot is one daily strategy in the 2017 to 2022 build period. Up is more return per year; left is a smaller fall from a peak. This is only the first test, and some ideas that look good here failed later ones.</p>
+<div class="legend">
+  <span><i class="dot" style="background:var(--s1)"></i>Stopped by a test</span>
+  <span><i class="dot" style="background:var(--s2)"></i>Reached the skeptic review, then rejected</span>
+  <span>✚ Holding SPY</span>
+</div>
+<div id="scatter"></div>
+<p class="muted">The same numbers are in the table below.</p>
+
+<h2>Four results that looked good, or should have</h2>
+<div class="case"><h3>0039 · Momentum on large stocks: 21.7% a year against SPY's 11.2%</h3>
+<p>It passed every numeric test. The skeptic found that the stock list favoured companies already known to have done well. Holding the same list in equal amounts, with no signal at all, returned 14.65%, and without about 18 hindsight picks (a judgment call) momentum did no better than that.</p></div>
+<div class="case"><h3>0063 · Sector skew: passed all six gates</h3>
+<p>The edge over holding all 14 sector funds equally had a t-statistic of 1.43 over 12 years, too weak to tell apart from luck after dozens of tries. Without 2020 and 2011 it fell to about 0.2.</p></div>
+<div class="case"><h3>0105 · Shorting bear market rallies: passed its own gates</h3>
+<p>2022 made 107% of the build period profit, so the other years together lost money. It also earned far less than SPY.</p></div>
+<div class="case"><h3>0107b · A published opening-range breakout, scaled down</h3>
+<p>The paper reports a Sharpe ratio of 2.81. My smaller version, on about 100 large stocks, lost money in every year tested. That is not a test of the paper on its full set of about 7,000 stocks.</p></div>
+
+<h2>Every idea</h2>
+<div class="filters">
+  <input id="q" type="search" placeholder="Search ideas" aria-label="Search ideas">
+  <select id="st" aria-label="Filter by status"><option value="">All results</option></select>
+</div>
+<p class="muted" id="count"></p>
+<div class="scroll"><table>
+  <thead><tr>
+    <th><button data-k="id">#</button></th><th><button data-k="name">Idea</button></th>
+    <th><button data-k="status">Result</button></th><th><button data-k="cagr">Per year</button></th>
+    <th><button data-k="dd">Worst drop</button></th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table></div>
+
+<h2>Limits</h2>
+<p>These are simulations, not live trading, and not financial advice. Two older ideas are marked as survivors. Both are S&amp;P 500 futures tests run before the current process, one is marked weak, and the stronger one still needs a re-run after bug fixes. I do not count either as a proven strategy. Testing this many ideas also means some would look good by chance.</p>
+</main>
+<div id="tip"></div>
+<script src="data.js"></script>
+<script>
+const ideas = window.LAB.ideas;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = v => v == null ? '–' : (v * 100).toFixed(1) + '%';
+const count = f => ideas.filter(f).length;
+const survivor = i => i.status.startsWith('survivor');
+
+$('n').textContent = ideas.length;
+$('tiles').innerHTML = [
+  [ideas.length, 'ideas tried'],
+  [count(i => i.status === 'rejected'), 'rejected'],
+  [count(i => i.status === 'broken' || i.status === 'info'), 'broken or information only'],
+  [count(survivor), 'older survivors (see limits)']
+].map(([v, l]) => `<div class="tile"><b>${v}</b>${l}</div>`).join('');
+
+const stages = [
+  ['build', 'Failed the build period'], ['unseen', 'Failed the earlier, unseen period'],
+  ['benchmark', 'Failed the benchmark test'], ['skeptic', 'Rejected by the skeptic'],
+  ['not_run', 'Never run (broken or not testable)']
+];
+const gauntlet = count(i => i.stage !== 'early');
+const most = Math.max(...stages.map(([k]) => count(i => i.stage === k)));
+$('funnelNote').textContent = `${gauntlet} ideas that went through the standard process. The ${ideas.length - gauntlet} earlier ones were tested less formally.`;
+$('funnel').innerHTML = stages.map(([k, label]) => {
+  const c = count(i => i.stage === k);
+  return `<div class="bar"><span>${label}</span><span class="track"><i style="width:${c / most * 85}%"></i>${c}</span></div>`;
+}).join('');
+
+// Scatter: daily strategies only, so they share one SPY benchmark.
+const pts = ideas.filter(i => i.build && i.build.start === '2017-01-01');
+const spy = pts[0].build;
+const W = 840, H = 440, L = 52, R = 14, T = 12, B = 42;
+const step = 0.1;
+const xMax = Math.ceil(Math.max(...pts.map(i => -i.build.dd)) / step) * step;
+const yMin = Math.floor(Math.min(...pts.map(i => i.build.cagr)) / step) * step;
+const yMax = Math.ceil(Math.max(...pts.map(i => i.build.cagr)) / step) * step;
+const x = v => L + v / xMax * (W - L - R);
+const y = v => T + (yMax - v) / (yMax - yMin) * (H - T - B);
+let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter plot of yearly return against worst drop for ${pts.length} strategies">`;
+for (let v = yMin; v <= yMax + 1e-9; v += step)
+  svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+for (let v = 0; v <= xMax + 1e-9; v += step)
+  svg += `<text x="${x(v)}" y="${H - B + 18}" text-anchor="middle">${Math.round(v * 100)}%</text>`;
+svg += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Worst drop</text><text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Return per year</text>`;
+pts.forEach((i, n) => {
+  svg += `<circle cx="${x(-i.build.dd)}" cy="${y(i.build.cagr)}" r="5" fill="var(${i.stage === 'skeptic' ? '--s2' : '--s1'})" stroke="var(--bg)" stroke-width="2" data-n="${n}"/>`;
+});
+const sx = x(-spy.spyDd), sy = y(spy.spyCagr);
+svg += `<path d="M${sx - 9} ${sy}H${sx + 9}M${sx} ${sy - 9}V${sy + 9}" stroke="var(--ink)" stroke-width="3"/><text x="${sx + 12}" y="${sy - 8}" style="fill:var(--ink);font-weight:600">SPY</text></svg>`;
+$('scatter').innerHTML = svg;
+$('scatter').addEventListener('pointermove', e => {
+  const n = e.target.dataset.n, tip = $('tip');
+  if (n === undefined) { tip.style.display = 'none'; return; }
+  const i = pts[n];
+  tip.innerHTML = `<b>${esc(i.id)}</b> ${esc(i.name)}<br>${pct(i.build.cagr)} a year, worst drop ${pct(i.build.dd)}`;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + 'px';
+  tip.style.top = e.clientY + 14 + 'px';
+});
+$('scatter').addEventListener('pointerleave', () => $('tip').style.display = 'none');
+
+// Table
+[...new Set(ideas.map(i => i.status))].sort().forEach(s => $('st').add(new Option(s, s)));
+let key = 'id', dir = 1;
+const open = new Set();
+const val = (i, k) => k === 'cagr' || k === 'dd' ? (i.build ? i.build[k] : null) : i[k];
+function render() {
+  const q = $('q').value.toLowerCase(), st = $('st').value;
+  const list = ideas
+    .filter(i => (!st || i.status === st) && `${i.id} ${i.name} ${i.market} ${i.result}`.toLowerCase().includes(q))
+    .sort((a, b) => {
+      const u = val(a, key), v = val(b, key);
+      if (u == null || v == null) return (u == null) - (v == null);
+      return dir * (typeof u === 'number' ? u - v : u.localeCompare(v));
+    });
+  $('count').textContent = `${list.length} of ${ideas.length} ideas. Select a name for its rules. Return and drop are for the build period.`;
+  $('rows').innerHTML = list.map(i => `<tr><td>${esc(i.id)}</td><td><button data-id="${esc(i.id)}" aria-expanded="${open.has(i.id)}">${esc(i.name)}</button></td><td>${esc(i.status)}</td><td>${pct(val(i, 'cagr'))}</td><td>${pct(val(i, 'dd'))}</td></tr>`
+    + (open.has(i.id) ? `<tr class="detail"><td></td><td colspan="4"><b>Result</b><pre>${esc(i.result)}</pre>${i.thesis ? `<b>Idea</b><pre>${esc(i.thesis)}</pre>` : ''}${i.rules ? `<b>Rules</b><pre>${esc(i.rules)}</pre>` : ''}</td></tr>` : '')).join('');
+}
+$('q').addEventListener('input', render);
+$('st').addEventListener('change', render);
+document.querySelector('thead').addEventListener('click', e => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  dir = k === key ? -dir : 1;
+  key = k;
+  render();
+});
+$('rows').addEventListener('click', e => {
+  const id = e.target.dataset.id;
+  if (!id) return;
+  open.has(id) ? open.delete(id) : open.add(id);
+  render();
+});
+render();
+</script>
+</body>
+</html>

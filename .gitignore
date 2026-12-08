@@ -4,3 +4,4 @@ __pycache__/
 *.tmp
 lab/data/
 lab/papers/
+.claude/settings.local.json
